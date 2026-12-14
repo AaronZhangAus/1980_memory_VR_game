@@ -1,0 +1,14 @@
+---
+layout: null
+---
+{% assign extensions = ".webm,.mp4,.m4v,.ogv,.mov,.mkv,.avi,.mpeg,.mpg" | split: "," %}
+{% assign first = true %}
+[
+{% for file in site.static_files %}
+  {% assign ext = file.extname | downcase %}
+  {% if extensions contains ext %}
+    {% unless first %},{% endunless %}{{ file.path | jsonify }}
+    {% assign first = false %}
+  {% endif %}
+{% endfor %}
+]

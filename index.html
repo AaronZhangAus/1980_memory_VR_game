@@ -69,49 +69,64 @@ main{min-height:570px;gap:1.6vh}header{height:18vh}h1{font-size:7vw}.brand small
 <div class="controls"><button id="toggle">播放</button><input type="range" id="seek" value="0" min="0" step=".1" aria-label="播放进度"><small id="clock"></small><button id="mute">静音</button><button id="skip">下一首 ▶</button></div>
 </main>
 <script>
-// File stems match the WebM names exactly. Durations in seconds keep browsing offline
-// without making the WebView open every movie to read its metadata.
-const songs = [
-['世界第一等', 258],
-['光阴的故事', 211],
-['再回首', 250],
-['再见', 186],
-['同桌的你', 207],
-['后来', 344],
-['吻别', 301],
-['城里的月光', 314],
-['大海', 274],
-['大约在冬季', 235],
-['如果这都不算爱', 216],
-['心太软', 349],
-['把悲伤留給自己', 269],
-['爱江山更爱美人', 300],
-['痴心绝对', 260],
-['祝你一路顺风', 257],
-['西海情歌', 297],
-];
+// Pages builds videos.json from the files in the same deployment.
+let songs = [], count = 0;
+const probes = new Set();
+function clearProbes() {
+  // Stop metadata requests when leaving a page, especially on Quest.
+  for (const probe of probes) {
+    probe.onloadedmetadata = probe.onerror = null;
+    probe.removeAttribute('src');
+    probe.load();
+  }
+  probes.clear();
+}
+function showDuration(song, label) {
+  if (song.duration) {
+    label.textContent = stamp(song.duration);
+    return;
+  }
+  const probe = document.createElement('video');
+  probes.add(probe);
+  probe.preload = 'metadata';
+  probe.onloadedmetadata = probe.onerror = () => {
+    if (Number.isFinite(probe.duration)) {
+      song.duration = probe.duration;
+      label.textContent = stamp(song.duration);
+    }
+    probes.delete(probe);
+    probe.onloadedmetadata = probe.onerror = null;
+    probe.removeAttribute('src');
+    probe.load();
+  };
+  probe.src = song.url;
+}
 const $ = id => document.getElementById(id);
 const video = document.querySelector('video');
-const pageSize = 6, count = Math.ceil(songs.length / pageSize);
+const pageSize = 6;
 const pad = n => String(n).padStart(2,'0');
 const stamp = s => pad(Math.floor(s / 60)) + ':' + pad(Math.floor(s % 60));
 let page = 0, track = 0, request = 0;
 function browse(p) {
+  if (!count) return;
+  clearProbes();
   page = Math.max(0, Math.min(count-1,p));
   $('list').replaceChildren();
-  songs.slice(page*pageSize,(page+1)*pageSize).forEach(([name, duration],offset)=>{
+  songs.slice(page*pageSize,(page+1)*pageSize).forEach((song,offset)=>{
     const i = page*pageSize + offset;
     const button = document.createElement('button');
     button.className = 'song';
-    button.innerHTML = '<span class="serial">'+pad(i+1)+'</span><span></span><time>'+stamp(duration)+'</time><span class="triangle"></span>';
-    button.children[1].textContent = name;
+    button.innerHTML = '<span class="serial">'+pad(i+1)+'</span><span></span><time>--:--</time><span class="triangle"></span>';
+    button.children[1].textContent = song.name;
+    showDuration(song, button.children[2]);
     button.onclick = () => playSong(i);
     $('list').append(button);
   });
   $('prev').disabled = page === 0;
   $('next').disabled = page === count-1;
   $('pages').replaceChildren();
-  for(let j=0;j<count;j++){
+  const first = Math.max(0, Math.min(page-2, count-5));
+  for(let j=first;j<Math.min(count, first+5);j++){
     const b = document.createElement('button');
     b.textContent = j+1;
     if(j===page) b.setAttribute('aria-current','page');
@@ -120,15 +135,16 @@ function browse(p) {
   }
 }
 function playSong(i) {
+  clearProbes();
   track = i;
   $('catalog').hidden = true;
   $('player').hidden = false;
   showControls();
-  $('title').textContent = pad(i+1)+'　'+songs[i][0];
+  $('title').textContent = pad(i+1)+'　'+songs[i].name;
   $('skip').disabled = i === songs.length-1;
   $('notice').textContent = '正在加载…';
   video.preload = 'auto';
-  video.src = encodeURIComponent(songs[i][0])+'.webm';
+  video.src = songs[i].url;
   update();
   start();
 }
@@ -151,7 +167,7 @@ function back(){
   $('list').children[track%pageSize].focus();
 }
 function update(){
-  const duration = video.duration || songs[track][1];
+  const duration = Number.isFinite(video.duration) ? video.duration : (songs[track]?.duration || 0);
   $('seek').max = duration;
   $('seek').value = video.currentTime;
   $('clock').textContent = stamp(video.currentTime)+' / '+stamp(duration);
@@ -194,7 +210,30 @@ document.onkeydown = e => {
   if($('player').hidden && e.key==='ArrowRight') browse(page+1);
   if($('player').hidden && e.key==='ArrowLeft') browse(page-1);
 };
-$('total').textContent = songs.length+' 首 / SONGS';
-browse(0);
+async function loadSongs() {
+  $('prev').disabled = $('next').disabled = true;
+  $('total').textContent = '正在加载…';
+  try {
+    const response = await fetch('videos.json', {cache:'no-cache'});
+    if (!response.ok) throw new Error(response.status);
+    const files = await response.json();
+    songs = files.sort().map(path => ({
+      name: path.split('/').pop().replace(/[.][^.]+$/, ''),
+      // Encode each filename separately so spaces, # and ? remain literal.
+      url: './' + path.replace(/^[/]+/, '').split('/').map(encodeURIComponent).join('/')
+    }));
+    count = Math.ceil(songs.length / pageSize);
+    $('total').textContent = songs.length ? songs.length+' 首 / SONGS' : '暂无歌曲';
+    browse(0);
+  } catch (error) {
+    console.error('Cannot load video catalog', error);
+    $('total').textContent = '歌单加载失败';
+    const retry = document.createElement('button');
+    retry.textContent = '重新加载';
+    retry.onclick = () => { retry.remove(); loadSongs(); };
+    $('list').replaceChildren(retry);
+  }
+}
+loadSongs();
 </script>
 </html>
