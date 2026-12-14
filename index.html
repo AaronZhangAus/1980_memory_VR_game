@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流金岁月 · 卡拉OK</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcf82;--jade:#97e1ca;--ink:#102627}
+body{margin:0;background:#0a191c;color:#ffefd5;font:clamp(16px,2vw,32px) "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{height:100vh;min-height:420px;display:flex;flex-direction:column;gap:2.5vh;padding:3vh 3vw;background:radial-gradient(ellipse at top,#264947,transparent 80%),repeating-linear-gradient(#fff1 0,transparent 1px 4px),#0c2023;box-shadow:inset 0 0 6vw #040e10}
+[hidden]{display:none!important}
+header{position:relative;height:29vh;overflow:hidden;border:1px solid #e0b476;border-radius:7px;background:#102529;box-shadow:0 4px 8px #0006}
+header img{position:absolute;right:0;top:0;width:49%;height:100%;object-fit:cover;object-position:50% 14%}
+.brand{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding-left:3vw;background:linear-gradient(90deg,#152c30 0%,#152c30 35%,#152c3000 51%),linear-gradient(110deg,#152c30 44%,#fad189 44% 45%,#da7948 45% 46%,#aa3931 46% 47%,#152c30 47% 49%,transparent 49%)}
+h1{font:bold min(6vw,10vh) KaiTi,STKaiti,serif;margin:0;color:#ffe4a2;letter-spacing:.12em;text-shadow:2px 3px #9f4029,4px 5px #121e22}
+small,.serial,time{font:bold .77em Consolas,monospace;letter-spacing:.07em}
+.brand small{color:#ffd398;letter-spacing:.2em;margin-top:.7vh}
+.stamp{font:bold .35em sans-serif;display:inline-block;border:1px solid #ffbb83;vertical-align:middle;letter-spacing:.06em;background:#af402b;color:#fff2c9;padding:.22em;text-shadow:none;transform:rotate(-5deg)}
+.bar,footer,nav,.controls{display:flex;align-items:center;gap:1.3vw}
+.bar{color:var(--gold);font-weight:bold;letter-spacing:.12em}
+.bar:before{content:"";height:.45em;width:.45em;background:#ff8867;border-radius:50%;box-shadow:0 0 10px #f75}
+.lines{flex:1;height:8px;background:linear-gradient(#e59655 30%,transparent 30% 55%,#ac493b 55%)}
+#list{flex:1;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:1.6vh 1.4vw}
+button{display:flex;align-items:center;justify-content:center;gap:1vw;padding:.52em 1.1em;border:1px solid #ac9666;border-radius:6px;background:linear-gradient(#324847,#203233);box-shadow:inset 0 1px #fff3,0 3px #061115;color:inherit;font:inherit;font-weight:bold;cursor:pointer}
+.song{background:linear-gradient(105deg,#234144,#193237);border-color:#58756d;justify-content:flex-start;font-size:1.24em;padding:0 1.6vw;gap:1.4vw}
+.serial{color:var(--gold);border-right:1px solid #ffe2a055;padding-right:1.2vw}
+time{margin-left:auto;color:var(--jade);font-size:.69em}
+.triangle{border-left:.48em solid var(--gold);border-block:.32em solid transparent}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:is(:hover,:focus-visible){outline:2px solid #ffe2a5;background:#923f31;color:white}
+button:active{transform:translateY(2px)}
+footer{justify-content:center}
+#pages{display:flex;gap:1vw;margin:0 2vw}
+#pages button{width:2.65em;padding-inline:0}
+button[aria-current]{background:var(--gold);color:#14272a}
+#player{position:relative;padding:0;min-height:0;background:black;font-size:clamp(16px,1.65vw,28px)}
+#player nav,.controls{position:absolute;z-index:1;left:0;right:0;padding:1.2vh 1.2vw;transition:opacity .22s}
+#player nav{top:0;background:linear-gradient(#000d,transparent)}
+.controls{bottom:0;background:linear-gradient(transparent,#000e);text-shadow:0 1px 3px black}
+#player.quiet nav,#player.quiet .controls{opacity:0;pointer-events:none}
+nav strong{color:var(--gold);font-size:1.24em}
+nav small{margin-left:auto;color:var(--jade)}
+.screen{flex:1;min-height:0;position:relative;background:black}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#notice{position:absolute;inset:40% 0 auto;text-align:center;background:#111d;padding:.6em;pointer-events:none}
+#notice:empty{display:none}
+.controls button,nav button{min-height:44px;padding:.32em .8em}
+#seek{min-width:0;flex:1;accent-color:var(--gold);height:2.2em;cursor:pointer}
+#clock{white-space:nowrap}
+@media(max-aspect-ratio:1/1){
+main{min-height:570px;gap:1.6vh}header{height:18vh}h1{font-size:7vw}.brand small{font-size:2.4vw;letter-spacing:.04em}header img{object-fit:contain;background:#152c30}
+#list{grid-template-columns:1fr;grid-template-rows:repeat(6,1fr);gap:1vh}
+.song{padding:0 4vw;gap:3vw}nav small{display:none}
+.controls{flex-wrap:wrap}#seek{flex-basis:100%;order:-1}#clock{margin:auto}
+}
+</style>
+<main id="catalog">
+<header>
+<img src="karaoke_banner.png" alt="四大天王合影">
+<div class="brand"><h1>流金岁月<span class="stamp">点歌</span></h1><small>卡拉 OK　/　STEREO KARAOKE</small></div>
+</header>
+<div class="bar">毕业纪念册<span class="lines"></span><small id="total"></small></div>
+<section id="list" aria-label="歌曲目录"></section>
+<footer><button id="prev">◀ 上一页</button><div id="pages"></div><button id="next">下一页 ▶</button></footer>
+</main>
+<main id="player" hidden>
+<nav><button id="back">◀ 返回歌单</button><strong id="title"></strong><small>流金岁月 / KARAOKE</small></nav>
+<div class="screen"><video playsinline preload="none"></video><div id="notice" role="status"></div></div>
+<div class="controls"><button id="toggle">播放</button><input type="range" id="seek" value="0" min="0" step=".1" aria-label="播放进度"><small id="clock"></small><button id="mute">静音</button><button id="skip">下一首 ▶</button></div>
+</main>
+<script>
+// File stems match the WebM names exactly. Durations in seconds keep browsing offline
+// without making the WebView open every movie to read its metadata.
+const songs = [
+['世界第一等', 258],
+['光阴的故事', 211],
+['再回首', 250],
+['再见', 186],
+['同桌的你', 207],
+['后来', 344],
+['吻别', 301],
+['城里的月光', 314],
+['大海', 274],
+['大约在冬季', 235],
+['如果这都不算爱', 216],
+['心太软', 349],
+['把悲伤留給自己', 269],
+['爱江山更爱美人', 300],
+['痴心绝对', 260],
+['祝你一路顺风', 257],
+['西海情歌', 297],
+];
+const $ = id => document.getElementById(id);
+const video = document.querySelector('video');
+const pageSize = 6, count = Math.ceil(songs.length / pageSize);
+const pad = n => String(n).padStart(2,'0');
+const stamp = s => pad(Math.floor(s / 60)) + ':' + pad(Math.floor(s % 60));
+let page = 0, track = 0, request = 0;
+function browse(p) {
+  page = Math.max(0, Math.min(count-1,p));
+  $('list').replaceChildren();
+  songs.slice(page*pageSize,(page+1)*pageSize).forEach(([name, duration],offset)=>{
+    const i = page*pageSize + offset;
+    const button = document.createElement('button');
+    button.className = 'song';
+    button.innerHTML = '<span class="serial">'+pad(i+1)+'</span><span></span><time>'+stamp(duration)+'</time><span class="triangle"></span>';
+    button.children[1].textContent = name;
+    button.onclick = () => playSong(i);
+    $('list').append(button);
+  });
+  $('prev').disabled = page === 0;
+  $('next').disabled = page === count-1;
+  $('pages').replaceChildren();
+  for(let j=0;j<count;j++){
+    const b = document.createElement('button');
+    b.textContent = j+1;
+    if(j===page) b.setAttribute('aria-current','page');
+    b.onclick = () => browse(j);
+    $('pages').append(b);
+  }
+}
+function playSong(i) {
+  track = i;
+  $('catalog').hidden = true;
+  $('player').hidden = false;
+  showControls();
+  $('title').textContent = pad(i+1)+'　'+songs[i][0];
+  $('skip').disabled = i === songs.length-1;
+  $('notice').textContent = '正在加载…';
+  video.preload = 'auto';
+  video.src = encodeURIComponent(songs[i][0])+'.webm';
+  update();
+  start();
+}
+function start(){
+  // Ignore an interrupted play promise when the listener immediately goes back.
+  const id = ++request;
+  video.play().catch(e=>{
+    if(id === request && !video.error && e.name !== 'AbortError') $('notice').textContent='请按播放键继续';
+  });
+}
+function back(){
+  ++request;
+  clearTimeout(hideTimer);
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('player').hidden = true;
+  $('catalog').hidden = false;
+  browse(Math.floor(track/pageSize));
+  $('list').children[track%pageSize].focus();
+}
+function update(){
+  const duration = video.duration || songs[track][1];
+  $('seek').max = duration;
+  $('seek').value = video.currentTime;
+  $('clock').textContent = stamp(video.currentTime)+' / '+stamp(duration);
+  $('toggle').textContent = video.paused ? '▶ 播放' : 'Ⅱ 暂停';
+}
+$('prev').onclick = () => browse(page-1);
+$('next').onclick = () => browse(page+1);
+$('back').onclick = back;
+$('skip').onclick = () => playSong(track+1);
+// The video never resizes when controls appear. A stationary VR ray should
+// leave the lyrics clear, even if the controller jitters by a few pixels.
+let hideTimer, lastX = -100, lastY = -100;
+function showControls(){
+  $('player').classList.remove('quiet');
+  clearTimeout(hideTimer);
+  if(!video.paused) hideTimer = setTimeout(()=>{
+    if(!video.paused && !$('seek').matches(':active')) $('player').classList.add('quiet');
+  },3000);
+}
+$('player').onpointermove = e => {
+  if(Math.hypot(e.clientX-lastX,e.clientY-lastY)<14) return;
+  lastX=e.clientX;
+  lastY=e.clientY;
+  showControls();
+};
+$('player').onfocusin = $('player').onpointerup = showControls;
+$('toggle').onclick = () => video.paused ? start() : video.pause();
+video.onclick = () => video.paused ? start() : showControls();
+$('mute').onclick = () => {
+  video.muted = !video.muted;
+  $('mute').textContent = video.muted ? '取消静音' : '静音';
+};
+$('seek').oninput = () => { if(video.readyState) video.currentTime = Number($('seek').value); };
+video.onplaying = () => { $('notice').textContent=''; update(); showControls(); };
+video.onerror = () => { if(video.hasAttribute('src')) $('notice').textContent='无法播放，请检查视频文件或返回歌单'; };
+video.ontimeupdate = video.onloadedmetadata = update;
+video.onpause = () => { update(); showControls(); };
+document.onkeydown = e => {
+  if(!$('player').hidden && e.key==='Escape') back();
+  if($('player').hidden && e.key==='ArrowRight') browse(page+1);
+  if($('player').hidden && e.key==='ArrowLeft') browse(page-1);
+};
+$('total').textContent = songs.length+' 首 / SONGS';
+browse(0);
+</script>
+</html>
